@@ -136,7 +136,53 @@ public class MainActivity extends Activity {
         if (!sp.getBoolean("pidio_almacenamiento", false)) {
             sp.edit().putBoolean("pidio_almacenamiento", true).apply();
             StoragePermission.ask(this, null);
+        } else {
+            maybeAskDefault(sp);
         }
+    }
+
+    // ------------------------------------------------------------------ navegador predeterminado
+
+    /** ¿Nocturna es el navegador predeterminado del celular? De eso depende que YouTube, Instagram y demás abran sus enlaces aquí. */
+    private boolean isDefaultBrowser() {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER)) return rm.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER);
+            }
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com")), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            return ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Abre el cuadro del sistema para elegir Nocturna como navegador predeterminado (o los ajustes, si no hay cuadro). */
+    private void askDefaultBrowser() {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER)) {
+                    startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER), 77);
+                    return;
+                }
+            }
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+        } catch (Exception e) {
+            Toast.makeText(this, "Ve a Ajustes del celular → Aplicaciones → Apps predeterminadas → Aplicación de navegador y elige Nocturna", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Una sola vez, al abrir la app: ofrece hacerla el navegador predeterminado. */
+    private void maybeAskDefault(android.content.SharedPreferences sp) {
+        if (sp.getBoolean("pidio_predeterminado", false) || isDefaultBrowser()) return;
+        sp.edit().putBoolean("pidio_predeterminado", true).apply();
+        new AlertDialog.Builder(this).setTitle("¿Usar Nocturna como tu navegador?")
+                .setMessage("Para que los enlaces de YouTube, Instagram y otras apps se abran en Nocturna (con sus descargas, sin anuncios), "
+                        + "Nocturna tiene que ser el navegador predeterminado del celular. Si no, esas apps abren Samsung Internet u otro. "
+                        + "Lo puedes cambiar cuando quieras en Ajustes → Navegación.")
+                .setPositiveButton("Elegir Nocturna", (d, wh) -> askDefaultBrowser())
+                .setNegativeButton("Ahora no", null).show();
     }
 
     @Override
@@ -1041,6 +1087,13 @@ public class MainActivity extends Activity {
         List<Kit.Page> pages = new ArrayList<>();
         pages.add(new Kit.Page("Navegación", "Buscador y modo oscuro de las páginas", R.drawable.ic_search,
                 0xFF3D8BFF, 0xFF36D1FF, (col, refresh) -> {
+            Kit.section(this, col, "Navegador predeterminado");
+            Kit.row(this, col, isDefaultBrowser() ? "✅ Nocturna es tu navegador predeterminado" : "Hacer de Nocturna el navegador predeterminado",
+                    isDefaultBrowser() ? "Los enlaces de YouTube, Instagram y otras apps se abren aquí"
+                            : "Si no lo es, YouTube, Instagram y otras apps abren sus enlaces en Samsung Internet u otro navegador", () -> {
+                        if (isDefaultBrowser()) Toast.makeText(this, "Ya es el predeterminado", Toast.LENGTH_SHORT).show();
+                        else askDefaultBrowser();
+                    });
             Kit.section(this, col, "Buscador");
             Kit.row(this, col, "Buscador", Store.ENGINES[store.engine()][0], () -> {
                 String[] names = new String[Store.ENGINES.length];

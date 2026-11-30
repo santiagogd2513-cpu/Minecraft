@@ -1,3 +1,10 @@
+## 29
+🔗 YouTube e Instagram ahora abren sus enlaces en Nocturna
+- Esas apps (y otras) mandan sus enlaces siempre al navegador PREDETERMINADO del celular. Si ese era Samsung Internet, salía su ventanita y no se podía descargar. Nocturna no se había ofrecido nunca para ser el predeterminado.
+- Ahora, la primera vez que abres la app, te pregunta si quieres usar Nocturna como tu navegador y abre el cuadro de Android para elegirla. Solo pregunta una vez.
+- También está en Ajustes → Navegación → «Navegador predeterminado»: dice si ya lo es (✅) o te deja hacerlo con un toque.
+- Si una app todavía abre los enlaces dentro de sí misma, busca en sus ajustes «abrir enlaces en el navegador predeterminado».
+
 ## 28
 🔗 Enlaces desde otras apps
 - Nocturna ahora también se ofrece como navegador cuando una app (Reddit, Instagram, Telegram…) abre los enlaces en una «pestaña personalizada». Antes esas apps la ignoraban aunque fuera tu navegador predeterminado.
